@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { auth, type AuthError } from '@/lib/supabase'
+import { auth } from '@/lib/supabase'
 
 interface PhoneAuthProps {
   onSuccess?: () => void

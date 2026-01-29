@@ -1,25 +1,33 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, SupabaseClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+let _supabase: SupabaseClient | null = null
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables. Please check your .env.local file.')
-}
+function getSupabase(): SupabaseClient {
+  if (_supabase) return _supabase
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: true
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error('Missing Supabase environment variables. Please check your .env.local file.')
   }
-})
+
+  _supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true
+    }
+  })
+
+  return _supabase
+}
 
 // Auth helper functions
 export const auth = {
   // Sign in with phone number
   signInWithPhone: async (phone: string) => {
-    const { data, error } = await supabase.auth.signInWithOtp({
+    const { data, error } = await getSupabase().auth.signInWithOtp({
       phone: phone,
     })
     return { data, error }
@@ -27,7 +35,7 @@ export const auth = {
 
   // Verify OTP
   verifyOtp: async (phone: string, token: string) => {
-    const { data, error } = await supabase.auth.verifyOtp({
+    const { data, error } = await getSupabase().auth.verifyOtp({
       phone: phone,
       token: token,
       type: 'sms'
@@ -37,19 +45,19 @@ export const auth = {
 
   // Sign out
   signOut: async () => {
-    const { error } = await supabase.auth.signOut()
+    const { error } = await getSupabase().auth.signOut()
     return { error }
   },
 
   // Get current session
   getSession: async () => {
-    const { data: { session }, error } = await supabase.auth.getSession()
+    const { data: { session }, error } = await getSupabase().auth.getSession()
     return { session, error }
   },
 
   // Get current user
   getUser: async () => {
-    const { data: { user }, error } = await supabase.auth.getUser()
+    const { data: { user }, error } = await getSupabase().auth.getUser()
     return { user, error }
   }
 }
